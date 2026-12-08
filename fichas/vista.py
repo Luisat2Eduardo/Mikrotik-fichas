@@ -8,13 +8,20 @@ from PyQt6.QtCore import Qt, QTimer, QThread, pyqtSignal
 from PyQt6.QtGui import QFont, QIcon
 
 from . import config, router
-from .alertas import enviar_alerta_windows
+from .alertas import enviar_alerta
 from .credenciales import CredencialesRouter
 from .registro import RegistroFichas
 
 ESTILO_BOTON_VERDE = "background-color: #2EA44F; color: white; padding: 15px; border-radius: 5px;"
 ESTILO_BOTON_GRIS = "background-color: #A0A0A0; color: #E0E0E0; padding: 15px; border-radius: 5px;"
 TEXTO_BOTON = "[ GENERAR ACCESO 10 MIN ]"
+
+
+def fuente_monoespaciada():
+    """Consolas en Windows; en Linux usa la monoespaciada del sistema (p. ej. DejaVu Sans Mono)."""
+    fuente = QFont("Consolas", 22, QFont.Weight.Bold)
+    fuente.setStyleHint(QFont.StyleHint.Monospace)
+    return fuente
 
 
 # 🛠️ TRUCO PARA PYINSTALLER: Encuentra archivos empaquetados dentro del .exe
@@ -52,7 +59,7 @@ class VentanaManager(QMainWindow):
         # Carga el ícono directamente desde el interior del .exe
         self.setWindowIcon(QIcon(ruta_recurso("icono.ico")))
 
-        # Datos de conexión guardados en el registro de Windows
+        # Datos de conexión guardados (registro de Windows o ~/.config en Linux)
         self.credenciales = CredencialesRouter()
         self.registro = RegistroFichas()
         self.tarea = None  # Hilo de la petición en curso (ficha o configuración)
@@ -192,13 +199,13 @@ class VentanaManager(QMainWindow):
         estilo_dato = "border: 1px solid #CCC; padding: 10px; background-color: #F9F9F9;"
 
         self.lbl_usuario = QLabel("USUARIO: ----")
-        self.lbl_usuario.setFont(QFont("Consolas", 22, QFont.Weight.Bold))
+        self.lbl_usuario.setFont(fuente_monoespaciada())
         self.lbl_usuario.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.lbl_usuario.setStyleSheet(estilo_dato)
         layout.addWidget(self.lbl_usuario)
 
         self.lbl_pass = QLabel("CONTRASEÑA: ----")
-        self.lbl_pass.setFont(QFont("Consolas", 22, QFont.Weight.Bold))
+        self.lbl_pass.setFont(fuente_monoespaciada())
         self.lbl_pass.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.lbl_pass.setStyleSheet(estilo_dato)
         layout.addWidget(self.lbl_pass)
@@ -269,7 +276,7 @@ class VentanaManager(QMainWindow):
         self.lbl_estado_boton.setText("Error de conexión")
         self.lbl_estado_boton.setStyleSheet("color: #D32F2F; font-weight: bold;")
 
-        enviar_alerta_windows(
+        enviar_alerta(
             "Fallo del Sistema de Fichas",
             "El router hAP lite rechazó la petición API o se encuentra desconectado.",
             icono="Error"

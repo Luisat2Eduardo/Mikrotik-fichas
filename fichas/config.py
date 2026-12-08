@@ -26,7 +26,7 @@ LARGO_CONTRASENA = 4
 # Conexión a la API del router
 PUERTO_API = 8728
 
-# Dónde se guardan los datos de conexión en el registro de Windows (QSettings)
+# Nombre con el que se guardan los datos de conexión (QSettings)
 ORGANIZACION_CONFIG = "MiPapeleria"
 APLICACION_CONFIG = "GeneradorHotspot"
 

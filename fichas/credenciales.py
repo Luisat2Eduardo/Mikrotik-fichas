@@ -1,4 +1,8 @@
-"""Datos de conexión al router guardados en el registro de Windows (QSettings)."""
+"""
+Datos de conexión al router guardados con QSettings.
+Windows: registro (HKCU\\Software\\MiPapeleria\\GeneradorHotspot)
+Linux:   ~/.config/MiPapeleria/GeneradorHotspot.conf
+"""
 from PyQt6.QtCore import QSettings
 
 from . import config

@@ -2,7 +2,7 @@
 import time
 
 from . import config
-from .alertas import enviar_alerta_windows
+from .alertas import enviar_alerta
 from .credenciales import CredencialesRouter
 from .router import router_responde
 
@@ -20,13 +20,13 @@ def vigilar_enlace_mikrotik():
         conectado = router_responde(*credenciales.obtener())
 
         if estaba_conectado and not conectado:
-            enviar_alerta_windows(
+            enviar_alerta(
                 "Servidor Wi-Fi Desconectado",
                 "No hay comunicación con el MikroTik. Verifique los cables y la energía del router.",
                 icono="Warning"
             )
         elif not estaba_conectado and conectado:
-            enviar_alerta_windows(
+            enviar_alerta(
                 "Servidor Wi-Fi Restablecido",
                 "La comunicación con el MikroTik volvió a la normalidad."
             )

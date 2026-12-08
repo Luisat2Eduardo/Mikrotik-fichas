@@ -1,13 +1,22 @@
-"""Registro de fichas entregadas en SQLite (%APPDATA%\\MikroFichas\\fichas.db)."""
+"""
+Registro de fichas entregadas en SQLite.
+Windows: %APPDATA%\\MikroFichas\\fichas.db
+Linux:   ~/.local/share/MikroFichas/fichas.db
+"""
 import os
 import sqlite3
+import sys
 from datetime import datetime
 
 from . import config
 
 
 def ruta_base_datos():
-    carpeta = os.path.join(os.getenv("APPDATA") or os.path.expanduser("~"), "MikroFichas")
+    if sys.platform.startswith("win"):
+        base = os.getenv("APPDATA") or os.path.expanduser("~")
+    else:
+        base = os.getenv("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+    carpeta = os.path.join(base, "MikroFichas")
     os.makedirs(carpeta, exist_ok=True)
     return os.path.join(carpeta, "fichas.db")
 
