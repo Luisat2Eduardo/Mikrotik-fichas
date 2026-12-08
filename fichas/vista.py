@@ -137,6 +137,8 @@ class VentanaManager(QMainWindow):
         user = self.txt_user.text().strip()
         pwd = self.txt_pass.text()
 
+        if self.ocupado():
+            return
         if not ip or not user or not pwd:
             QMessageBox.warning(self, "Campos Vacíos", "Por favor llena todos los campos.")
             return
@@ -207,10 +209,10 @@ class VentanaManager(QMainWindow):
 
         fila_config = QHBoxLayout()
         fila_config.addStretch()
-        btn_config = QPushButton("⚙ Configurar router")
-        btn_config.setStyleSheet("padding: 4px 10px;")
-        btn_config.clicked.connect(self.mostrar_configuracion)
-        fila_config.addWidget(btn_config)
+        self.btn_config = QPushButton("⚙ Configurar router")
+        self.btn_config.setStyleSheet("padding: 4px 10px;")
+        self.btn_config.clicked.connect(self.mostrar_configuracion)
+        fila_config.addWidget(self.btn_config)
         layout.addLayout(fila_config)
 
         self.pantalla_principal.setLayout(layout)
@@ -224,7 +226,13 @@ class VentanaManager(QMainWindow):
             print(f"Error leyendo el registro: {e}")
 
     def inyectar_ficha_mikrotik(self):
+        # Si ya hay una petición en curso, se ignora el clic
+        if self.ocupado():
+            return
         self.btn_generar.setEnabled(False)
+        self.btn_generar.setText("[ PROCESANDO... ]")
+        self.btn_generar.setStyleSheet(ESTILO_BOTON_GRIS)
+        self.btn_config.setEnabled(False)
         self.lbl_estado_boton.setText("Procesando en hAP lite...")
         self.lbl_estado_boton.setStyleSheet("color: #0078D4; font-weight: bold;")
 
@@ -232,6 +240,7 @@ class VentanaManager(QMainWindow):
         self.ejecutar_en_segundo_plano(router.crear_ficha, datos, self.ficha_creada, self.ficha_fallida)
 
     def ficha_creada(self, resultado):
+        self.btn_config.setEnabled(True)
         nuevo_usuario, nueva_contrasena = resultado
         self.lbl_usuario.setText(f"USUARIO: {nuevo_usuario}")
         self.lbl_pass.setText(f"CONTRASEÑA: {nueva_contrasena}")
@@ -250,6 +259,7 @@ class VentanaManager(QMainWindow):
         self.timer.start(1000)
 
     def ficha_fallida(self, error):
+        self.btn_config.setEnabled(True)
         self.lbl_estado_boton.setText("Error de conexión")
         self.lbl_estado_boton.setStyleSheet("color: #D32F2F; font-weight: bold;")
 
@@ -279,6 +289,9 @@ class VentanaManager(QMainWindow):
     # -------------------------------------------------------------------------
     # HILOS
     # -------------------------------------------------------------------------
+    def ocupado(self):
+        return self.tarea is not None and self.tarea.isRunning()
+
     def ejecutar_en_segundo_plano(self, funcion, args, al_terminar, al_fallar):
         self.tarea = Tarea(funcion, *args)
         self.tarea.exito.connect(al_terminar)
@@ -287,6 +300,6 @@ class VentanaManager(QMainWindow):
 
     def closeEvent(self, event):
         # Espera a que termine una petición en curso para no cerrar a medias
-        if self.tarea is not None and self.tarea.isRunning():
+        if self.ocupado():
             self.tarea.wait(5000)
         super().closeEvent(event)
