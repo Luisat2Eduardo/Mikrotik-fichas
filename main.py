@@ -5,6 +5,7 @@ import string
 import qrcode
 import subprocess
 from io import BytesIO
+from datetime import datetime, timedelta
 from PIL import Image
 
 # Librerías de PyQt6
@@ -22,6 +23,22 @@ def ruta_recurso(ruta_relativa):
     except Exception:
         base_path = os.path.abspath(".")
     return os.path.join(base_path, ruta_relativa)
+
+
+PERFIL_FICHA = '10m_Corrido'
+PREFIJO_COMENTARIO = 'App PyQt6 | '
+FORMATO_FECHA = '%Y-%m-%d %H:%M'
+HORAS_ABANDONO = 24  # Fichas sin usar se borran después de este tiempo
+
+
+def fecha_de_comentario(comentario):
+    """Lee la fecha de creación guardada en el comentario de la ficha (o None si no tiene)."""
+    if not comentario.startswith(PREFIJO_COMENTARIO):
+        return None
+    try:
+        return datetime.strptime(comentario[len(PREFIJO_COMENTARIO):], FORMATO_FECHA)
+    except ValueError:
+        return None
 
 
 class VentanaManager(QMainWindow):
@@ -215,29 +232,29 @@ class VentanaManager(QMainWindow):
             api = connection.get_api()
             hotspot_users = api.get_resource('/ip/hotspot/user')
 
-            # 🧹 EL BARRENDERO AUTOMÁTICO VÍA API (Limpia huérfanos antes de inyectar)
-            # 🧹 EL BARRENDERO AUTOMÁTICO RECARGADO (Filtros múltiples infalibles)
+            # 🧹 LIMPIEZA DE FICHAS ABANDONADAS
+            # Las fichas usadas ya las borra el router (script On Logout del perfil 10m_Corrido).
+            # Aquí solo se borran fichas que se vendieron pero nadie usó en HORAS_ABANDONO horas.
+            # OJO: el "uptime" de /ip/hotspot/user solo se actualiza al cerrar sesión, así que
+            # no sirve para saber si una ficha está en uso; por eso se revisa /ip/hotspot/active.
             try:
-                usuarios_viejos = hotspot_users.get()
-                for u in usuarios_viejos:
-                    # Solo tocamos las fichas de tu perfil comercial
-                    if u.get('profile') == '10m_Corrido':
-                        uptime = u.get('uptime', '00:00:00')
-                        bytes_in = u.get('bytes-in', '0')
-
-                        # Si nunca se ha conectado (uptime cero/vacío) o no ha consumido ni 1 solo byte
-                        if uptime == '00:00:00' or uptime == '' or bytes_in == '0':
-                            hotspot_users.remove(id=u.get('id'))
-
+                activos = {a.get('user') for a in api.get_resource('/ip/hotspot/active').get()}
+                ahora = datetime.now()
+                for u in hotspot_users.get():
+                    if u.get('profile') != PERFIL_FICHA or u.get('name') in activos:
+                        continue
+                    creada = fecha_de_comentario(u.get('comment', ''))
+                    if creada and ahora - creada > timedelta(hours=HORAS_ABANDONO):
+                        hotspot_users.remove(id=u.get('id'))
             except Exception as err_limpieza:
-                print(f"Aviso de micro-limpieza: {err_limpieza}")
+                print(f"Aviso de limpieza: {err_limpieza}")
 
             # Inyectar el nuevo usuario de forma limpia
             hotspot_users.add(
                 name=nuevo_usuario,
                 password=nueva_contrasena,
-                profile='10m_Corrido',
-                comment='Inyectado desde App PyQt6',
+                profile=PERFIL_FICHA,
+                comment=f"{PREFIJO_COMENTARIO}{datetime.now().strftime(FORMATO_FECHA)}",
                 limit_uptime='00:10:00'
             )
             connection.disconnect()
