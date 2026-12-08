@@ -2,9 +2,21 @@
 
 App de mostrador para generar fichas gratuitas de WiFi (10 minutos) en un MikroTik hAP lite con Hotspot, para que los clientes de la papelería puedan enviar sus archivos por WhatsApp.
 
-- `main.py`: genera usuario y contraseña en el Hotspot (perfil `10m_Corrido`) y lleva la cuenta de fichas entregadas por día.
-- `demonio.py`: vigila en segundo plano que el router responda y avisa cuando se desconecta o se restablece.
-- `z.py`: organizador de fotos para impresión (herramienta aparte).
+## Estructura
+
+```
+main.py              Punto de entrada de la app del mostrador
+demonio.py           Punto de entrada del vigilante en segundo plano
+fichas/
+  config.py          Constantes (perfil, tiempos, caracteres, etc.)
+  router.py          Comunicación con el MikroTik (crear y limpiar fichas)
+  registro.py        Registro de fichas entregadas en SQLite
+  credenciales.py    Datos de conexión guardados en el registro de Windows
+  alertas.py         Notificaciones de Windows
+  vigilante.py       Lógica del demonio (avisa cuando el router se cae o regresa)
+  vista.py           Interfaz gráfica (PyQt6), sin lógica de negocio
+z.py                 Organizador de fotos para impresión (herramienta aparte)
+```
 
 ## Instalación
 
