@@ -8,8 +8,11 @@ TIEMPO_FICHA = '00:10:00'
 PREFIJO_COMENTARIO = 'App PyQt6 | '
 FORMATO_FECHA = '%Y-%m-%d %H:%M'
 
-# Fichas que nadie usó se borran después de este tiempo
-HORAS_ABANDONO = 24
+# Fichas que nadie usó se borran después de este tiempo (en minutos)
+MINUTOS_ABANDONO = 30
+
+# Cada cuánto revisa la app si hay fichas abandonadas (en minutos)
+MINUTOS_ENTRE_LIMPIEZAS = 5
 
 # Espera en segundos entre una ficha y otra
 SEGUNDOS_BLOQUEO = 10

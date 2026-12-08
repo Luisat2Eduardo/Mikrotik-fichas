@@ -60,7 +60,7 @@ def router_responde(ip, usuario, contrasena):
 
 def limpiar_fichas_abandonadas(api, usuarios, ahora=None):
     """
-    Borra fichas que se dieron pero nadie usó en HORAS_ABANDONO horas.
+    Borra fichas que se dieron pero nadie usó en MINUTOS_ABANDONO minutos.
     Las fichas usadas ya las borra el router (script On Logout del perfil).
     OJO: el "uptime" de /ip/hotspot/user solo se actualiza al cerrar sesión, así que
     no sirve para saber si una ficha está en uso; por eso se revisa /ip/hotspot/active.
@@ -74,10 +74,20 @@ def limpiar_fichas_abandonadas(api, usuarios, ahora=None):
         if u.get('profile') != config.PERFIL_FICHA or u.get('name') in activos:
             continue
         creada = fecha_de_comentario(u.get('comment', ''))
-        if creada and ahora - creada > timedelta(hours=config.HORAS_ABANDONO):
+        if creada and ahora - creada > timedelta(minutes=config.MINUTOS_ABANDONO):
             hotspot_users.remove(id=u.get('id'))
             borrados.append(u.get('name'))
     return borrados
+
+
+def limpiar(ip, usuario, contrasena):
+    """Se conecta al router solo para borrar fichas abandonadas (limpieza periódica)."""
+    connection = conectar(ip, usuario, contrasena)
+    try:
+        api = connection.get_api()
+        return limpiar_fichas_abandonadas(api, api.get_resource('/ip/hotspot/user').get())
+    finally:
+        connection.disconnect()
 
 
 def crear_ficha(ip, usuario, contrasena):

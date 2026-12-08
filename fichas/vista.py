@@ -55,7 +55,13 @@ class VentanaManager(QMainWindow):
         # Datos de conexión guardados en el registro de Windows
         self.credenciales = CredencialesRouter()
         self.registro = RegistroFichas()
-        self.tarea = None  # Referencia al hilo en curso
+        self.tarea = None  # Hilo de la petición en curso (ficha o configuración)
+        self.tarea_limpieza = None  # Hilo de la limpieza periódica
+
+        # Limpieza automática de fichas abandonadas cada MINUTOS_ENTRE_LIMPIEZAS
+        self.timer_limpieza = QTimer()
+        self.timer_limpieza.timeout.connect(self.limpiar_fichas_abandonadas)
+        self.timer_limpieza.start(config.MINUTOS_ENTRE_LIMPIEZAS * 60 * 1000)
 
         # Contador para el bloqueo entre fichas
         self.tiempo_bloqueo = 0
@@ -289,6 +295,16 @@ class VentanaManager(QMainWindow):
     # -------------------------------------------------------------------------
     # HILOS
     # -------------------------------------------------------------------------
+    def limpiar_fichas_abandonadas(self):
+        # Se salta la vuelta si falta configuración, si hay otra limpieza o si se está creando una ficha
+        if not self.credenciales.existen() or self.ocupado():
+            return
+        if self.tarea_limpieza is not None and self.tarea_limpieza.isRunning():
+            return
+        self.tarea_limpieza = Tarea(router.limpiar, *self.credenciales.obtener())
+        self.tarea_limpieza.fallo.connect(lambda error: print(f"Aviso de limpieza: {error}"))
+        self.tarea_limpieza.start()
+
     def ocupado(self):
         return self.tarea is not None and self.tarea.isRunning()
 
@@ -302,4 +318,6 @@ class VentanaManager(QMainWindow):
         # Espera a que termine una petición en curso para no cerrar a medias
         if self.ocupado():
             self.tarea.wait(5000)
+        if self.tarea_limpieza is not None and self.tarea_limpieza.isRunning():
+            self.tarea_limpieza.wait(5000)
         super().closeEvent(event)
